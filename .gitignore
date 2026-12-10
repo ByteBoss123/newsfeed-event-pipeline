@@ -1,4 +1,5 @@
 build/
 out/
-data/raw/
+out_kafka/
+data/
 *.class

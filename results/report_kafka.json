@@ -1,0 +1,249 @@
+{
+  "source": "kafka://127.0.0.1:9092/impressions",
+  "input_sha256": "c75c8fe731c65060228f3f4f0abf2af26035106d1ee7d12114a1fe3a2bbe9b10",
+  "partition_write_skipped_idempotent": false,
+  "kafka": {
+    "topic": "impressions",
+    "partitions": 4,
+    "records_consumed": 156965,
+    "records_per_partition": "{0=39463, 1=38977, 2=39186, 3=39339}",
+    "end_offsets": "{0=39463, 1=38977, 2=39186, 3=39339}",
+    "final_lag": 0,
+    "fetch_requests": 86,
+    "record_batches_crc32c_verified": 832,
+    "consume_and_process_seconds": 42.1,
+    "records_per_sec": 3729
+  },
+  "catalog_articles": 51282,
+  "catalog_malformed_rows": 0,
+  "raw_rows": 156965,
+  "valid_impressions": 156965,
+  "quarantined_rows": {},
+  "impressions_with_empty_history": 3238,
+  "rows_arriving_out_of_event_time_order": 156953,
+  "events": 5843444,
+  "clicks": 236344,
+  "overall_ctr": 0.04045,
+  "published_rows": 5843444,
+  "partitions": 144,
+  "single_pass_seconds": 42.1,
+  "single_pass_events_per_sec": 138811,
+  "hyperloglog": {
+    "precision_p": 14,
+    "sketch_bytes": 16384,
+    "theoretical_std_error": 0.00813,
+    "distinct_users": {
+      "exact": 50000,
+      "estimate": 50277,
+      "rel_error": 0.00554
+    },
+    "distinct_users_by_day": {
+      "2019-11-09": {
+        "exact": 9865,
+        "estimate": 9870,
+        "rel_error": 5.1E-4
+      },
+      "2019-11-10": {
+        "exact": 10726,
+        "estimate": 10738,
+        "rel_error": 0.00115
+      },
+      "2019-11-11": {
+        "exact": 21298,
+        "estimate": 21219,
+        "rel_error": -0.0037
+      },
+      "2019-11-12": {
+        "exact": 22011,
+        "estimate": 22162,
+        "rel_error": 0.00688
+      },
+      "2019-11-13": {
+        "exact": 20884,
+        "estimate": 21049,
+        "rel_error": 0.00788
+      },
+      "2019-11-14": {
+        "exact": 20179,
+        "estimate": 20283,
+        "rel_error": 0.00513
+      }
+    },
+    "merge_of_daily_sketches_equals_global_sketch": true,
+    "distinct_clickers_by_category": {
+      "autos": {
+        "exact": 4868,
+        "estimate": 4831,
+        "rel_error": -0.00757
+      },
+      "entertainment": {
+        "exact": 7710,
+        "estimate": 7649,
+        "rel_error": -0.00786
+      },
+      "finance": {
+        "exact": 13356,
+        "estimate": 13410,
+        "rel_error": 0.00404
+      },
+      "foodanddrink": {
+        "exact": 6770,
+        "estimate": 6753,
+        "rel_error": -0.00258
+      },
+      "health": {
+        "exact": 7829,
+        "estimate": 7905,
+        "rel_error": 0.00971
+      },
+      "kids": {
+        "exact": 3,
+        "estimate": 3,
+        "rel_error": 9.0E-5
+      },
+      "lifestyle": {
+        "exact": 15440,
+        "estimate": 15550,
+        "rel_error": 0.00714
+      },
+      "movies": {
+        "exact": 3675,
+        "estimate": 3711,
+        "rel_error": 0.00988
+      },
+      "music": {
+        "exact": 12071,
+        "estimate": 12068,
+        "rel_error": -2.7E-4
+      },
+      "news": {
+        "exact": 28886,
+        "estimate": 29075,
+        "rel_error": 0.00653
+      },
+      "northamerica": {
+        "exact": 1,
+        "estimate": 1,
+        "rel_error": 3.0E-5
+      },
+      "sports": {
+        "exact": 15531,
+        "estimate": 15615,
+        "rel_error": 0.00541
+      },
+      "travel": {
+        "exact": 6315,
+        "estimate": 6312,
+        "rel_error": -5.5E-4
+      },
+      "tv": {
+        "exact": 11007,
+        "estimate": 10946,
+        "rel_error": -0.00557
+      },
+      "video": {
+        "exact": 3383,
+        "estimate": 3381,
+        "rel_error": -5.8E-4
+      },
+      "weather": {
+        "exact": 3952,
+        "estimate": 3923,
+        "rel_error": -0.00724
+      }
+    },
+    "category_mean_abs_rel_error": 0.00469,
+    "category_max_abs_rel_error": 0.00988
+  },
+  "count_min_top_k": {
+    "k": 20,
+    "width": 5437,
+    "depth": 7,
+    "sketch_bytes": 304472,
+    "distinct_clicked_articles": 7713,
+    "stream_clicks": 236344,
+    "recall_at_k_vs_exact": 1.0,
+    "recall_at_k_counting_ties_at_kth": 1.0,
+    "max_rel_overcount_in_top_k": 0.0,
+    "mean_abs_overcount_all_articles": 0.0558,
+    "max_abs_overcount_all_articles": 10,
+    "never_undercounts": true
+  },
+  "bloom_vs_hashset": {
+    "stream_exposures": 5843444,
+    "exact_unique_user_article_pairs": 4988584,
+    "repeat_exposure_share": 0.1463,
+    "hashset_heap_bytes_measured": 436173752,
+    "hashset_seconds": 8.548,
+    "bloom_fpp_0.01": {
+      "target_fpp": 0.01,
+      "bits": 47815869,
+      "hash_functions": 7,
+      "bytes": 5976984,
+      "memory_vs_hashset": 0.0137,
+      "seconds": 0.536,
+      "first_seen_items_wrongly_flagged_duplicate": 8416,
+      "measured_fpp_on_1M_absent_pairs": 0.00975
+    },
+    "bloom_fpp_0.001": {
+      "target_fpp": 0.001,
+      "bits": 71723804,
+      "hash_functions": 10,
+      "bytes": 8965480,
+      "memory_vs_hashset": 0.0206,
+      "seconds": 0.633,
+      "first_seen_items_wrongly_flagged_duplicate": 624,
+      "measured_fpp_on_1M_absent_pairs": 9.8E-4
+    }
+  },
+  "hourly_window_lateness": {
+    "arrival_order_replay": {
+      "allowed_lateness_0s": {
+        "late_events_dropped": 5835430,
+        "late_share": 0.99863,
+        "windows_emitted": 6
+      },
+      "allowed_lateness_300s": {
+        "late_events_dropped": 5835430,
+        "late_share": 0.99863,
+        "windows_emitted": 6
+      },
+      "allowed_lateness_3600s": {
+        "late_events_dropped": 5824192,
+        "late_share": 0.99671,
+        "windows_emitted": 8
+      },
+      "allowed_lateness_21600s": {
+        "late_events_dropped": 5707375,
+        "late_share": 0.97671,
+        "windows_emitted": 13
+      },
+      "allowed_lateness_86400s": {
+        "late_events_dropped": 4611437,
+        "late_share": 0.78916,
+        "windows_emitted": 29
+      }
+    },
+    "event_time_reordered_replay": {
+      "late_events_dropped": 0,
+      "windows_emitted": 144,
+      "events_in_windows": 5843444,
+      "reconciles_with_batch_count": true,
+      "sort_plus_window_seconds": 1.01
+    }
+  },
+  "sessionization": {
+    "gap_minutes": 30,
+    "sorted_runs_spilled": 12,
+    "run_size_events": 500000,
+    "events_merged": 5843444,
+    "merge_plus_sessionize_seconds": 0.93,
+    "sessions": 146403,
+    "impressions_per_session_mean": 1.072,
+    "session_ctr": 0.04045,
+    "multi_impression_sessions": 9183,
+    "multi_impression_sessions_share": 0.0627,
+    "multi_impression_duration_sec_p50": 826,
+    "multi_impression_duration_sec_p90": 1671
+  }
+}

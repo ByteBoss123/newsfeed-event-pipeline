@@ -1,0 +1,6 @@
+kafka table: rows=5843444 distinct (impression,slot)=5843444 clicks=236344
+file table:  rows=5843444 distinct (impression,slot)=5843444 clicks=236344
+rows in kafka table missing from the other: 0
+rows in file table missing from the other: 0
+hourly_ctr.csv identical: True
+top_clicked_articles.csv identical: True

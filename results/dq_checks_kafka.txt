@@ -1,0 +1,11 @@
+PASS  row_count_matches_manifest             failing=0      5843444 rows vs manifest 5843444
+PASS  partition_counts_match_manifest        failing=0      partitions with a count mismatch
+PASS  no_null_keys                           failing=0      rows with a null key
+PASS  clicked_is_binary                      failing=0      rows with clicked not in (0,1)
+PASS  impression_slot_unique                 failing=0      duplicated (impression_id, position) keys
+PASS  slots_contiguous                       failing=0      impressions with gaps in slot positions
+PASS  partition_matches_event_ts             failing=0      rows filed under the wrong date/hour
+PASS  impression_attributes_consistent       failing=0      impressions with >1 user or timestamp
+PASS  sql_hourly_ctr_equals_java_windows     failing=0      hours where SQL and Java disagree
+PASS  file_sha256_matches_manifest           failing=0      144 partition files hashed
+10/10 checks passed

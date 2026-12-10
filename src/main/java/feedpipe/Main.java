@@ -12,7 +12,6 @@ import feedpipe.sketch.HyperLogLog;
 import feedpipe.sort.ExternalSorter;
 import feedpipe.stream.WindowedCtr;
 
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,9 +48,22 @@ public final class Main {
         Path behaviors = raw.resolve("behaviors.tsv");
         Path newsFile = raw.resolve("news.tsv");
         Path events = out.resolve("events");
+        // optional third argument: kafka://host:port/topic -> read impressions from Kafka instead of the file
+        String kafkaUri = args.length > 2 ? args[2] : null;
+        feedpipe.kafka.KafkaLineSource kafka = null;
 
         Map<String, Object> report = new LinkedHashMap<>();
-        String fingerprint = fingerprint(behaviors, newsFile);
+        String fingerprint;
+        if (kafkaUri != null) {
+            String rest = kafkaUri.substring("kafka://".length());
+            kafka = new feedpipe.kafka.KafkaLineSource(rest.substring(0, rest.indexOf('/')), rest.substring(rest.indexOf('/') + 1), 1 << 20);
+            report.put("source", kafkaUri);
+            // the topic snapshot (end offsets) is the input identity: same offsets -> same input
+            fingerprint = sha256Hex(PartitionedWriter.sha256(newsFile) + "|" + kafkaUri + "|" + kafka.endOffsets());
+        } else {
+            report.put("source", behaviors.toString());
+            fingerprint = fingerprint(behaviors, newsFile);
+        }
         report.put("input_sha256", fingerprint);
         boolean skipWrite = PartitionedWriter.upToDate(events, fingerprint);
         report.put("partition_write_skipped_idempotent", skipWrite);
@@ -85,11 +97,13 @@ public final class Main {
         PartitionedWriter writer = skipWrite ? null : new PartitionedWriter(events, fingerprint);
 
         long t0 = System.nanoTime();
-        try (BufferedReader r = Files.newBufferedReader(behaviors, StandardCharsets.UTF_8);
-             BufferedWriter q = Files.newBufferedWriter(out.resolve("quarantine.tsv"), StandardCharsets.UTF_8)) {
+        java.util.Iterator<String> lines = kafka != null ? kafka
+                : Files.newBufferedReader(behaviors, StandardCharsets.UTF_8).lines().iterator();
+        try (BufferedWriter q = Files.newBufferedWriter(out.resolve("quarantine.tsv"), StandardCharsets.UTF_8)) {
             q.write("reason\traw_row\n");
             String line;
-            while ((line = r.readLine()) != null) {
+            while (lines.hasNext()) {
+                line = lines.next();
                 rows++;
                 Impression imp = parser.parse(line);
                 if (imp == null) {
@@ -131,6 +145,13 @@ public final class Main {
         long published = writer != null ? writer.commit() : -1;
         double ingestSec = (System.nanoTime() - t0) / 1e9;
 
+        if (kafka != null) {
+            Map<String, Object> ks = kafka.stats();
+            ks.put("consume_and_process_seconds", round(ingestSec, 2));
+            ks.put("records_per_sec", Math.round(((Number) ks.get("records_consumed")).longValue() / ingestSec));
+            report.put("kafka", ks);
+            kafka.close();
+        }
         report.put("catalog_articles", catalog.size());
         report.put("catalog_malformed_rows", catalog.malformedRows());
         report.put("raw_rows", rows);
@@ -234,7 +255,7 @@ public final class Main {
             m.put("windows_emitted", res.size());
             naive.put("allowed_lateness_" + LATENESS_SEC[i] + "s", m);
         }
-        win.put("file_order_replay", naive);
+        win.put("arrival_order_replay", naive);
         // (b) remediation: bounded-memory re-sort by event time, then window with zero lateness
         WindowedCtr ordered = new WindowedCtr(3600, 0);
         long tOrd = System.nanoTime();
@@ -395,6 +416,10 @@ public final class Main {
     private static double round(double v, int places) {
         double s = Math.pow(10, places);
         return Math.round(v * s) / s;
+    }
+
+    private static String sha256Hex(String s) throws Exception {
+        return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String fingerprint(Path... files) throws Exception {

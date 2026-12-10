@@ -249,4 +249,23 @@ public final class Tests {
         check(!PartitionedWriter.upToDate(dir, "def"), "changed input must rerun");
         check(!Files.exists(dir.resolveSibling("events._staging")), "staging left behind");
     }
+
+    // ---------------- kafka decoding ----------------
+
+    public static void testKafkaZigZagVarints() {
+        // zig-zag varint encodings from the Kafka protocol spec / protobuf: 0->00, -1->01, 1->02, 300->d8 04, -150->ab 02
+        int[][] cases = {{0, 0x00}, {-1, 0x01}, {1, 0x02}};
+        for (int[] c : cases) {
+            int got = feedpipe.kafka.KafkaFetcher.readVarint(java.nio.ByteBuffer.wrap(new byte[]{(byte) c[1]}));
+            check(got == c[0], "varint " + c[1] + " -> " + got);
+        }
+        check(feedpipe.kafka.KafkaFetcher.readVarint(java.nio.ByteBuffer.wrap(new byte[]{(byte) 0xd8, 0x04})) == 300, "300");
+        check(feedpipe.kafka.KafkaFetcher.readVarint(java.nio.ByteBuffer.wrap(new byte[]{(byte) 0xab, 0x02})) == -150, "-150");
+        long big = 1_573_462_800_000L;
+        long zz = (big << 1) ^ (big >> 63);
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        while ((zz & ~0x7FL) != 0) { o.write((int) ((zz & 0x7F) | 0x80)); zz >>>= 7; }
+        o.write((int) zz);
+        check(feedpipe.kafka.KafkaFetcher.readVarlong(java.nio.ByteBuffer.wrap(o.toByteArray())) == big, "varlong timestamp");
+    }
 }

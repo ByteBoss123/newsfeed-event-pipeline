@@ -1,11 +1,14 @@
-# News Feed Event Pipeline (Java)
+# News Feed Event Pipeline (Java + Kafka)
 
-A batch event pipeline for news-feed impression logs. It is written in plain Java 17 with no third-party libraries: the probabilistic data structures, the external merge sort and the indexed heap are all implemented from scratch. It processes the real **MIND-small** Microsoft News click logs, which hold 5,843,444 article exposures from 50,000 users. Each sketch is scored against an exact answer computed from the same data, and the published table is checked with SQL in DuckDB.
+An event pipeline for news-feed impression logs that can read from a file or from a Kafka topic. It is written in plain Java 17 with no third-party libraries: the probabilistic data structures, the external merge sort and the indexed heap are all implemented from scratch. It processes the real **MIND-small** Microsoft News click logs, which hold 5,843,444 article exposures from 50,000 users. Each sketch is scored against an exact answer computed from the same data, and the published table is checked with SQL in DuckDB.
 
 ## What it does
 
 ```
-behaviors.tsv ─▶ validate/parse ─┬─▶ quarantine.tsv (bad rows + reason)
+behaviors.tsv ──▶ Kafka topic `impressions` (4 partitions, keyed by user)
+                         │  Java consumer (Kafka wire protocol, CRC-32C checked)
+                         ▼
+                  validate/parse ─┬─▶ quarantine.tsv (bad rows + reason)
 news.tsv ─▶ article catalog      │
                                  ▼ explode impressions -> slot-level events
                  ┌───────────────┼───────────────────────────┬───────────────────────┐
@@ -20,6 +23,8 @@ news.tsv ─▶ article catalog      │
 
 | Component | File | Notes |
 |---|---|---|
+| Kafka producer | `scripts/produce_impressions.py` | kafka-python, `acks=all`, keyed by user id so each user's impressions stay ordered in one partition |
+| Kafka consumer | `kafka/KafkaFetcher.java`, `kafka/KafkaLineSource.java` | JDK-only implementation of ApiVersions, Metadata and Fetch v4; decodes v2 record batches and verifies each batch's CRC-32C; reads a bounded snapshot up to each partition's high watermark |
 | Row contract + quarantine | `ingest/BehaviorParser.java` | 8 rejection reasons; rows referencing an unknown article are quarantined |
 | HyperLogLog | `sketch/HyperLogLog.java` | p=14, linear-counting small-range correction, mergeable |
 | Count-Min Sketch | `sketch/CountMinSketch.java` | ε/δ sizing, optional conservative update |
@@ -85,18 +90,38 @@ The fix used here is a bounded-memory external sort by event time (12 spilled ru
 
 As a negative test, deleting one row from one partition made 5 of the 10 checks fail.
 
+## Kafka ingestion (measured, `results/report_kafka.json`)
+
+The impressions were published to a Kafka topic and the Java pipeline consumed them from the broker instead of the file.
+
+- **Broker:** Tansu 0.6.0, an open-source broker that implements the Apache Kafka protocol, built from source with in-memory storage. The Apache Kafka download and Docker were not available on the build machine.
+- **Producer:** 156,965 messages to topic `impressions` (4 partitions, keyed by user id, `acks=all`) in 14.0 s, with 0 send failures (`results/kafka_produce.json`).
+- **Consumer:** the official Java client could not be downloaded, so `kafka/KafkaFetcher.java` speaks the protocol directly. It consumed all 156,965 messages in 86 Fetch requests, verified the CRC-32C of all 832 record batches, checked that offsets had no gaps, and finished with a lag of 0. Consuming and processing everything took 42 s.
+- **Exactly once:** the table built from Kafka matches the table built from the file row for row: 5,843,444 rows on both sides, 5,843,444 distinct (impression, slot) keys, and 0 rows on either side missing from the other. The hourly CTR and top-20 outputs are byte-identical (`results/kafka_vs_file_check.txt`). All 10 DuckDB checks pass on the Kafka output (`results/dq_checks_kafka.txt`).
+- **Idempotent reruns:** the run's input identity is the topic's end offsets. A second run over the same offsets consumed the topic again but skipped republishing (`results/kafka_rerun_check.json`).
+- **Arrival order:** consuming from Kafka keeps the late-data problem. Even with 24 hours of allowed lateness, 78.9% of events would be dropped, so the event-time re-sort stays necessary.
+
+Offsets are assigned manually and tracked by the job, not committed through a consumer group.
+
 ## Run
 
 ```bash
-./build.sh            # javac (--release 17, -Xlint:all -Werror) + 14 tests + jar
+./build.sh            # javac (--release 17, -Xlint:all -Werror) + 15 tests + jar
 ./build.sh run        # also runs the pipeline: data/raw -> out/
 pip install duckdb && python3 scripts/run_dq.py
+
+# Kafka path (broker on localhost:9092)
+pip install kafka-python
+python3 scripts/produce_impressions.py data/raw/behaviors.tsv localhost:9092 impressions 4
+java -Xmx4g -jar build/feedpipe.jar data/raw out_kafka kafka://localhost:9092/impressions
+python3 scripts/run_dq.py out_kafka
 ```
 
 Place `behaviors.tsv` and `news.tsv` from MIND-small train in `data/raw/`. The tests use a small runner of their own (`src/test/java/feedpipe/Tests.java`) because JUnit could not be fetched from Maven Central on the build machine.
 
 ## Limits
 
-- Everything runs on a single node. The sketches and the sort are the building blocks a distributed job would use (mergeable HLL, per-partition sorted runs), but nothing here runs on Spark, Flink or Kafka.
-- "File order" stands in for arrival order. MIND does not record when an event was ingested.
+- Everything runs on a single node with a single broker. The sketches and the sort are the building blocks a distributed job would use (mergeable HLL, per-partition sorted runs), but nothing here runs on Spark or Flink.
+- The Kafka consumer supports uncompressed record batches and manual partition assignment only; it does not join consumer groups or commit offsets to the broker.
+- Arrival order (file order, or Kafka partition order) stands in for real ingestion order. MIND does not record when an event was ingested.
 - HashSet memory is a measured JVM heap delta after GC, so it is approximate.

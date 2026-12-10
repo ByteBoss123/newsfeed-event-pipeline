@@ -1,0 +1,10 @@
+{
+  "topic": "impressions",
+  "partitions": 4,
+  "messages_sent": 156965,
+  "send_failures": 0,
+  "produce_seconds": 13.96,
+  "messages_per_sec": 11247,
+  "acks": "all",
+  "key": "user_id"
+}
